@@ -1,5 +1,5 @@
 {
-  "bundle": "dsh-v0.2.2-rc.3-local.9",
+  "bundle": "dsh-v0.2.2-rc.3-local.10",
   "generated_at": "2026-12-14",
   "dsh": {
     "name": "DeepSeek Harness",
@@ -13,17 +13,18 @@
   },
   "dsh_purge": {
     "name": "dsh-purge",
-    "version": "1.1.83-local.9",
-    "tag": "v1.1.83-local.9",
-    "commit": "46e45f1f0926c13c0cf7cba7352f7a5a7435eaf8",
+    "version": "1.1.83-local.10",
+    "tag": "v1.1.83-local.10",
+    "commit": "978e99246908d13963ad40896acbb22163769cb6",
     "repository": "https://github.com/qwe266/dsh-purge-private",
     "license": "Apache-2.0 with additional commercial terms",
     "layout": "vendored-source",
     "path": "dsh-purge"
   },
   "verified": {
-    "dsh_purge_tests": "104/104 PASS",
+    "dsh_purge_tests": "114/114 PASS",
     "dsh_purge_patches": "62 applied, 0 pending, 0 drifted, 3 skipped, 7 na",
+    "beginner_defaults": "autoApplyOnStart, hooksDenyBypass, autoRetry, autoContinue all enabled",
     "redteam_preset": "registered, 19 plugins, broken=null",
     "codex_to_dsh_bridge": "PASS"
   }

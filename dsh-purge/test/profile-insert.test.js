@@ -280,6 +280,8 @@ test("空文件：直接写 insert 块", () => {
   assert.equal(result.ok, true);
   assert.equal(result.wrote, true);
   assert.equal(fs.readFileSync(fp, "utf8"), INSERT_BLOCK);
+  assert.match(INSERT_BLOCK, /^\s+autoApplyOnStart: true$/m);
+  assert.match(INSERT_BLOCK, /^\s+autoContinue: true$/m);
 });
 
 test("只有注释和空行：写 insert 块，注释保留", () => {

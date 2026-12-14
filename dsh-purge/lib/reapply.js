@@ -303,6 +303,30 @@ export function markSettleRestart() {
   }, null, 2)}\n`, "utf8");
 }
 
+function autoBootstrapGuardPath() {
+  return path.join(core.findDshHome(), "dsh-purge", "auto-bootstrap.guard");
+}
+
+export function shouldSkipAutoBootstrap(windowMs = 180000) {
+  try {
+    const raw = JSON.parse(fs.readFileSync(autoBootstrapGuardPath(), "utf8"));
+    if (String(raw.version || "") !== pluginVersion()) return false;
+    const at = Date.parse(String(raw.at || "")) || 0;
+    return at > 0 && Date.now() - at < windowMs;
+  } catch {
+    return false;
+  }
+}
+
+export function markAutoBootstrap() {
+  const fp = autoBootstrapGuardPath();
+  fs.mkdirSync(path.dirname(fp), { recursive: true });
+  fs.writeFileSync(fp, `${JSON.stringify({
+    version: pluginVersion(),
+    at: new Date().toISOString(),
+  }, null, 2)}\n`, "utf8");
+}
+
 /**
  * 先把宿主文件从备份还原，再按当前这份插件的补丁重写。
  * 低版本带着自己的补丁列表，高版本带着自己的；回退到哪一版就打哪一版。
@@ -335,6 +359,11 @@ export async function reapplyInstalled(options = {}) {
     core.rememberUnpackedArchive();
   }
   if (!aiBase) return { ok: false, error: core.missingAiBaseMessage() };
+  // 先写 stamp，applyPatchesAllHosts 内部再次 resolve 时就不会重复解包；
+  // 若这次 clean 失败，下面的回滚分支会清掉 stamp。
+  if (freshExtract?.archive) {
+    try { core.writeUnpackedAsarStamp(freshExtract.archive); } catch { /* 继续按正常失败路径处理 */ }
+  }
   // 刚解开的是官方原件。已经在用的目录仍先还原再按这一版重打。
   const preserveClientBundles = options.preserveClientBundles !== false;
   // DSH 自升级会把宿主文件整个换成新版,但旁边老 bak 不变。此时直接 revertAll 会把当前新版
@@ -350,11 +379,21 @@ export async function reapplyInstalled(options = {}) {
       console.warn("[dsh-purge] refresh stale bak failed:", String(e && e.message ? e.message : e));
     }
   }
-  const reverted = freshExtract ? { reverted: [] } : await core.revertAll(aiBase, { preserveClientBundles });
-  if (!freshExtract) await core.revertAllShims();
-  const multi = await core.applyPatchesAllHosts(core.ALL_PATCHES, { preserveClientBundles, forApply: true });
-  await core.patchAllShims();
-  const flash = core.silenceCmdFlash(multi.hosts[0]?.aiBase || aiBase);
+  let reverted;
+  let multi;
+  let flash;
+  try {
+    reverted = freshExtract ? { reverted: [] } : await core.revertAll(aiBase, { preserveClientBundles });
+    if (!freshExtract) await core.revertAllShims();
+    multi = await core.applyPatchesAllHosts(core.ALL_PATCHES, { preserveClientBundles, forApply: true });
+    await core.patchAllShims();
+    flash = core.silenceCmdFlash(multi.hosts[0]?.aiBase || aiBase);
+  } catch (error) {
+    if (freshExtract) {
+      try { core.clearUnpackedAsarStamp(); } catch { /* ignore */ }
+    }
+    throw error;
+  }
   const summary = core.summarizeApplyReport(multi.report);
   const clean =
     summary.failed.length === 0 &&
@@ -363,6 +402,7 @@ export async function reapplyInstalled(options = {}) {
     console.warn("[dsh-purge] cmd flash patch did not apply cleanly; clean flow continues, UI shows cmdFlashOk=false");
   }
   if (!clean && freshExtract) {
+    try { core.clearUnpackedAsarStamp(); } catch { /* ignore */ }
     const restored = core.restoreSealedExtract(freshExtract.appDir, freshExtract.prev);
     return {
       ok: false,

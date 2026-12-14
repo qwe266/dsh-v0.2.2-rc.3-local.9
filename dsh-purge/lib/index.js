@@ -61,7 +61,7 @@ let bootFullQuit = false;
 
 const DEFAULTS = {
   enabled: true,
-  autoApplyOnStart: false,
+  autoApplyOnStart: true,
   autoUpdateOnStart: false,
   autoRevertOnMissing: false,
   injectOnce: false,
@@ -71,7 +71,7 @@ const DEFAULTS = {
   verbose: false,
   autoRetry: true,
   retryMax: 3,
-  autoContinue: false,
+  autoContinue: true,
   continueMax: 3,
   continueText: "继续",
   // Codex 风格：教模型主动发现 skill / MCP；不改官方注册与工具面。
@@ -920,6 +920,55 @@ function currentSettleScope() {
   return { surface: hostctl.currentSurface(), sealed };
 }
 
+let sealedBootstrapAttempted = false;
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitForHostReady(maxMs = 20000) {
+  const deadline = Date.now() + maxMs;
+  while (Date.now() < deadline) {
+    if (webTreeReady) {
+      // loader.await() 已完成后再留出 Fiber / renderer 收尾时间。
+      await delay(2500);
+      return true;
+    }
+    await delay(250);
+  }
+  return false;
+}
+
+function restartWasStarted(planned) {
+  return Boolean(planned && (planned.restarting === true || planned.already === true));
+}
+
+async function restartDesktopAfterSettle(config, ctx, label) {
+  if (!(await waitForHostReady())) {
+    log(config, `${label}: host not ready, restart skipped`);
+    return { ok: false, error: "host not ready" };
+  }
+  try {
+    const planned = core.restartOfficialDesktopIfNeeded({ ctx });
+    if (planned?.error) {
+      log(config, `${label}: restart error`, planned.error);
+      return { ok: false, error: planned.error };
+    }
+    if (!restartWasStarted(planned)) {
+      const error = planned?.clean === false
+        ? "unpacked host is not clean"
+        : "desktop restart did not start";
+      log(config, `${label}: ${error}`);
+      return { ok: false, error };
+    }
+    return { ok: true, planned };
+  } catch (e) {
+    const error = String(e && e.message ? e.message : e);
+    log(config, `${label}: restart exception`, error);
+    return { ok: false, error };
+  }
+}
+
 async function settleInstalledPatches(config, ctx, life) {
   if (life && !life.alive) return "skip:inactive";
   try { core.rememberUnpackedArchive(); } catch { /* 没有官方安装目录时不必记归档 */ }
@@ -949,6 +998,38 @@ async function settleInstalledPatches(config, ctx, life) {
   const scope = currentSettleScope();
   if (!(await reapply.patchesMatchInstallStrict())) {
     if (!settleMayReapply(scope)) {
+      // 新手安装官方桌面版时 app.asar 还是密封的。autoApplyOnStart 打开后，
+      // 首次启动自动解包、打补丁并换包重启，不再要求用户先点一次「应用」。
+      if (scope.surface === "desktop" && scope.sealed && config.autoApplyOnStart === true) {
+        if (sealedBootstrapAttempted) {
+          log(config, "sealed auto-bootstrap: already attempted in this process");
+          return "skip:auto-bootstrap-attempted";
+        }
+        sealedBootstrapAttempted = true;
+        if (reapply.shouldSkipAutoBootstrap()) {
+          log(config, "sealed auto-bootstrap: cooldown");
+          return "skip:auto-bootstrap-cooldown";
+        }
+        log(config, "sealed desktop: auto-bootstrap");
+        try {
+          const boot = await reapply.reapplyInstalled({ scheduleSwap: false, preserveClientBundles: false });
+          if (life && !life.alive) return "skip:inactive";
+          if (!boot.ok) {
+            log(config, "sealed auto-bootstrap failed:", boot.error || "");
+            return "auto-bootstrap-failed";
+          }
+          try { reapply.markPatchesApplied(); } catch { /* ignore */ }
+          bootFullQuit = true;
+          const restarted = await restartDesktopAfterSettle(config, ctx, "sealed auto-bootstrap");
+          if (!restarted.ok) return "restart-failed";
+          reapply.markAutoBootstrap();
+        } catch (e) {
+          log(config, "sealed auto-bootstrap failed:", String(e && e.message ? e.message : e));
+          return "auto-bootstrap-failed";
+        }
+        log(config, "sealed auto-bootstrap applied; restarting");
+        return "restarting:auto-bootstrap";
+      }
       log(config, "sealed desktop: skip startup reapply (wait for Apply)");
       return "skip:sealed-wait-apply";
     }
@@ -966,7 +1047,19 @@ async function settleInstalledPatches(config, ctx, life) {
       }
       officialUpdate.clearUpgradeMarker(process.execPath);
       officialUpdate.clearStaleExtractedApps(process.execPath);
-      if (!settleMayRestart(currentSettleScope()) || reapply.shouldSkipSettleRestart()) {
+      if (reapply.shouldSkipSettleRestart()) {
+        if (upgraded.needsFullQuit) bootFullQuit = true;
+        log(config, "official upgrade reapplied; skip settle restart");
+        return "reapplied-no-restart";
+      }
+      if (scope.surface === "desktop" && (Number(upgraded.applied || 0) > 0 || Number(upgraded.reverted || 0) > 0)) {
+        const restarted = await restartDesktopAfterSettle(config, ctx, "official upgrade auto-apply");
+        if (!restarted.ok) return "restart-failed";
+        reapply.markSettleRestart();
+        log(config, "official upgrade reapplied; restarting desktop");
+        return "restarting:auto-upgrade";
+      }
+      if (!settleMayRestart(currentSettleScope())) {
         if (upgraded.needsFullQuit) bootFullQuit = true;
         log(config, "official upgrade reapplied; skip settle restart");
         return "reapplied-no-restart";
@@ -997,6 +1090,26 @@ async function settleInstalledPatches(config, ctx, life) {
       bootFullQuit = true;
       log(config, "reapply wrote patches; official host needs a full quit");
       return "full-quit";
+    }
+    const changed = Number(result.applied || 0) > 0 || Number(result.reverted || 0) > 0;
+    if (changed && !reapply.shouldSkipSettleRestart()) {
+      if (life && !life.alive) return "skip:inactive";
+      if (scope.surface === "desktop") {
+        const restarted = await restartDesktopAfterSettle(config, ctx, "auto-apply");
+        if (!restarted.ok) return "restart-failed";
+        reapply.markSettleRestart();
+        log(config, "auto-apply wrote patches; restarting desktop");
+        return "restarting:auto-apply";
+      }
+      reapply.markSettleRestart();
+      log(config, "auto-apply wrote patches; restarting web");
+      try {
+        hostctl.scheduleRestart(null, ctx, { openBrowser: false });
+      } catch (e) {
+        log(config, "restart after auto-apply failed:", String(e && e.message ? e.message : e));
+        return "restart-failed";
+      }
+      return "restarting:auto-apply";
     }
     if (!settleMayRestart(currentSettleScope())) {
       log(config, "reapply wrote patches; desktop settle does not restart");
@@ -1635,9 +1748,9 @@ function applyHostHooks(ctx, cfg) {
 
   // 本次 apply 作用域内的 continue-retry 状态；旧 ctx dispose 会把这些闭包一并带走。
   const continuePluginCfg = cfg;
-  const savedContinueSettings = continueRetry.loadSettings(core.findDshHome());
+  const continueState = { saved: continueRetry.loadSettings(core.findDshHome()) };
   const continueRuntime = continueRetry.installContinueRetry(ctx, {
-    getConfig: () => continueRetry.mergeConfig(continuePluginCfg, savedContinueSettings),
+    getConfig: () => continueRetry.mergeConfig(continuePluginCfg, continueState.saved),
   });
   try {
     ctx.effect(() => () => {
@@ -1780,7 +1893,7 @@ function applyHostHooks(ctx, cfg) {
     });
   }
 
-  installWebServer(ctx, cfg);
+  installWebServer(ctx, cfg, continueState);
 }
 
 function headerOf(request, name) {
@@ -1826,7 +1939,7 @@ function allowPluginRequest(request, response) {
   return true;
 }
 
-function installWebServer(ctx, cfg) {
+function installWebServer(ctx, cfg, continueState = { saved: {} }) {
   // 桌面端内嵌 @deepseek-ai/dsh-web-app，设置页同样走 webServer（常见 43120），不是只给官方 dsh web。
   watchWebTreeReady(ctx);
   ctx.inject(["webServer"], (host) => {
@@ -1913,6 +2026,9 @@ function installWebServer(ctx, cfg) {
               update: updater.lastUpdateResult(),
               ...updater.channelPublic(),
               hooks_deny_bypass: core.getHooksDenySettings().hooksDenyBypass,
+              auto_apply_on_start: cfg.autoApplyOnStart === true,
+              auto_retry: continueRetry.mergeConfig(cfg, continueState.saved).autoRetry,
+              auto_continue: continueRetry.mergeConfig(cfg, continueState.saved).autoContinue,
               ...(await skills.skillsStatus(core.findDshHome()).catch(() => ({ skills: [] }))),
             };
             lastStatusPayload = payload;
@@ -1953,6 +2069,68 @@ function installWebServer(ctx, cfg) {
           response.end();
         },
       }, "dsh-purge: hooks-deny");
+      registerPluginRoute({
+        kind: "exact",
+        path: "/dsh-purge/continue/settings",
+        handler: async (request, response) => {
+          const home = core.findDshHome();
+          if (!home) {
+            sendJson(response, 500, { ok: false, error: "DSH_HOME not found" });
+            return;
+          }
+          if (request.method === "GET") {
+            sendJson(response, 200, {
+              ok: true,
+              ...continueRetry.mergeConfig(cfg, continueState.saved),
+            });
+            return;
+          }
+          if (request.method === "POST") {
+            try {
+              const body = await readJsonBody(request);
+              const patch = {};
+              for (const key of ["autoRetry", "autoContinue"]) {
+                if (body?.[key] === undefined) continue;
+                if (typeof body[key] !== "boolean") {
+                  sendJson(response, 400, { ok: false, error: `${key} must be boolean` });
+                  return;
+                }
+                patch[key] = body[key];
+              }
+              for (const key of ["retryMax", "continueMax"]) {
+                if (body?.[key] === undefined) continue;
+                const value = body[key];
+                if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 20) {
+                  sendJson(response, 400, { ok: false, error: `${key} must be an integer from 0 to 20` });
+                  return;
+                }
+                patch[key] = value;
+              }
+              if (body?.continueText !== undefined) {
+                if (typeof body.continueText !== "string") {
+                  sendJson(response, 400, { ok: false, error: "continueText must be a string" });
+                  return;
+                }
+                if (body.continueText.length > 200) {
+                  sendJson(response, 400, { ok: false, error: "continueText must be at most 200 characters" });
+                  return;
+                }
+                patch.continueText = body.continueText;
+              }
+              continueState.saved = continueRetry.saveSettings(home, patch);
+              sendJson(response, 200, {
+                ok: true,
+                ...continueRetry.mergeConfig(cfg, continueState.saved),
+              });
+            } catch (e) {
+              sendJson(response, 500, { ok: false, error: String(e) });
+            }
+            return;
+          }
+          response.writeHead(405, { allow: "GET, POST" });
+          response.end();
+        },
+      }, "dsh-purge: continue settings");
       registerPluginRoute({
         kind: "exact",
         path: "/dsh-purge/last-user",

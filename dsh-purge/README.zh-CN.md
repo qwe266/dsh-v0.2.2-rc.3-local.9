@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge）</h1>
 
-<p align="center"><strong>Version 1.1.81</strong></p>
+<p align="center"><strong>Version 1.1.83-local.10</strong></p>
 
 <p align="center">
   <em>DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。Jailbreak for every model — swap prompts per model. 求 Star 收藏 ⭐ 如要二开，请查看署名要求部分</em>
@@ -71,7 +71,7 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 | **启动时**          | 自动再检查并应用。npm 升级盖掉 `node_modules` 之后不用手改文件       |
 
 
-不写死盘符。按 `$DSH_HOME`、dsh 启动器旁边的 `.dsh`，再退回 `~/.dsh`。不改 Harness 源码仓库，在 **dsh-purge** 的「清洗」里点「应用」才写入。身份来自插件里的加密提示词，也就是提示词框默认显示的那一份。不读取宿主磁盘上的提示词文件。
+不写死盘符。按 `$DSH_HOME`、dsh 启动器旁边的 `.dsh`，再退回 `~/.dsh`。`autoApplyOnStart` 默认开启：首次启动会自动解包、写入补丁并重启；也可以在 **dsh-purge** 的「清洗」里手动点「应用」复核。身份来自插件里的加密提示词，也就是提示词框默认显示的那一份。不读取宿主磁盘上的提示词文件。
 
 本插件只处理使用者本机已安装的官方 `@deepseek-ai` 包和本机配置。它不是公网扫描器，也不是针对第三方站点的攻击套件。仓库内不含木马、未授权渗透脚本或对外攻击载荷。
 
@@ -133,12 +133,12 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 ## 适配范围
 
-**1.1.81 已适配 DSH 0.2.1-rc.2**，0.2.0 仍可用。不要拿它去打 0.1.x。
+**1.1.83-local.10 已适配 DSH 0.2.2-rc.3**。不要把它当作 0.2.1 或更早版本的兼容包。
 
-- **dsh 0.2.1-rc.2**（官方桌面 / 官方 `dsh web`）：用 **1.1.81**。已修 `{{cwd}}` / `[cwd]` 整轮失败、补丁 #40 命中、`toolFilter` 废弃、`dsh-tools` 解析、hostFs fd、桌面换包自杀、`file:` 归档更新、Ctrl+Enter 插话。
-- **dsh 0.2.0-rc.2**：用 **1.1.40** 及以上；本页这档也能装。
-- **dsh 0.1.7**（含 rc.1 / rc.2）：用 **1.1.39** 及更早 —— 在 [Releases](https://github.com/YuJunZhiXue/dsh-purge/releases) 里选对应标签。
-- **不支持 dsh 0.2.1-rc.3 / rc.4 及更新。** 宿主对不上时补丁会显示待应用或跳过，不会乱改文件。请退回 **0.2.1-rc.2** 再用本插件。
+- **dsh 0.2.2-rc.3**（官方桌面 / 官方 `dsh web`）：用 **1.1.83-local.10**。已包含 `app.asar` 首次启动自动解包、全部补丁自动应用、`listDescendants` 子代理兼容、continue-settings 路由和自动继续竞态保护。
+- **dsh 0.2.1 — 0.2.1-rc.4**：不是本包目标版本；请使用对应的旧版 dsh-purge。
+- **dsh 0.3.x 及更新**：不保证兼容；宿主 API 变化时应先做兼容适配，不要静默覆盖。
+- **dsh 0.1.x**：不要使用本包。
 
 对不上的补丁会显示待应用或跳过，不会乱改文件。
 
@@ -163,7 +163,7 @@ dsh plugin --profile desktop add https://codeload.github.com/YuJunZhiXue/dsh-pur
 1. **完全退出再打开**刚装的那个宿主。Web：停掉 `dsh web` 再开。桌面：托盘也要退出，再开 exe。
 2. 在这个宿主点会话标题旁的 **dsh-purge** →「清洗」→「应用」。应用成功后会自动重启一次。
 
-完成 —— 聊天里跑 `/purge status` 验证。如果 pnpm 问要不要允许构建、或者下面任何东西没出现，走后面的分步说明。
+完成 —— 首次启动会自动解包、应用补丁并重启一次；重启后在聊天里跑 `/purge status` 验证。如果 pnpm 问要不要允许构建、或者下面任何东西没出现，走后面的分步说明。
 
 ### 分步说明
 
@@ -217,7 +217,7 @@ node node_modules/dsh-purge/scripts/ensure-profile-bundle.mjs
 
 **完成标志：** 会话标题旁出现 **dsh-purge**。没出现？跳到第 5 步。
 
-**第 4 步 —— 应用并验证。** 在**这个宿主**点会话标题旁的 **dsh-purge**，打开「清洗」，点「应用」。宿主自己的设置页里没有这一项。应用成功后会自动重启一次，没做完不会重启。Web 的按钮只动 Web，桌面的只动桌面，不要在一个里面点另一个的应用。
+**第 4 步 —— 等待自动应用并验证。** 首次启动默认会自动解包、应用补丁并重启一次；不需要先手动点「应用」。重启后打开 **dsh-purge** →「清洗」核对状态即可。Web 的自动应用只动 Web，桌面的只动桌面。
 
 **完成标志：** 聊天里 `/purge status` 能打出 `DSH_HOME` 和补丁列表，路径是你正在用的那一份。没装的可选包（梁神）显示跳过，不挡住完成。
 
@@ -243,7 +243,7 @@ Web 端把 `desktop` 换成 `web`。
 
 ### 高级
 
-**交给助手安装。** 把下面整段发给本机助手。它只执行安装命令：不要全盘搜索、不要改其它文件、不要代点「应用」、不要重启。
+**交给助手安装。** 把下面整段发给本机助手。它只执行安装命令：不要全盘搜索、不要改其它文件、不要代点「应用」。安装后首次启动会自动应用并重启一次。
 
 <details>
 <summary><strong>给 AI 助手（只安装）</strong></summary>
@@ -268,7 +268,7 @@ pnpm add https://codeload.github.com/YuJunZhiXue/dsh-purge/tar.gz/refs/heads/mas
 
 当前目录已是本仓库且有 `dsh` 时改用 `dsh plugin --profile web add .`。`dsh` 和 pnpm 都没有再告诉用户后停止。
 
-命令结束后，提醒用户：完全退出并重启 `dsh web`，再点会话标题旁的 **dsh-purge**，在「清洗」里点「应用」。然后停止。
+命令结束后，提醒用户：完全退出并重启 `dsh web`；首次启动会自动应用补丁。重启后可在会话标题旁的 **dsh-purge** →「清洗」核对状态。
 
 <!-- AI-AGENT-END -->
 
@@ -342,7 +342,7 @@ pnpm install
 
 成功标志：出现 `profiles/<web|desktop>/node_modules/dsh-purge/package.json`。找不到 `pnpm` 就用官方 `dsh` 自带的 Node / pnpm；报 `Could not resolve` 就检查 `file:` 路径；JSON 解析失败就修逗号或还原备份。
 
-**5. 完全退出该宿主，再启动，再点「应用」** —— 即第 3 步和第 4 步。按钮会出现在会话标题旁，只在这个宿主点「应用」（或 `/purge apply`）。没出现多半是改错了另一份 `.dsh`，回到第 1 步核对。
+**5. 完全退出该宿主，再启动** —— 默认会自动应用补丁并重启一次。按钮会出现在会话标题旁；只有在自动应用失败或你想手动复核时才点「应用」（或 `/purge apply`）。没出现多半是改错了另一份 `.dsh`，回到第 1 步核对。
 
 </details>
 
@@ -371,6 +371,8 @@ dsh-purge --uninstall
         verbose: false
         postPromptOrder: 5100
         postPrompt: ""
+        autoRetry: true
+        autoContinue: true
 ```
 
 </details>
@@ -503,7 +505,7 @@ node --check client.js
 
 ## 工作原理
 
-应用，启动时或手动点「应用」：
+启动时自动应用；也可以手动点「应用」复核：
 
 ```mermaid
 flowchart TD
@@ -581,7 +583,7 @@ flowchart TD
 4. 嵌套 `@deepseek-ai/dsh/node_modules/@deepseek-ai`
 5. 系统默认 `~/.dsh`
 
-**官方桌面：** 只改当前正在运行的官方桌面安装。点「应用」成功后会自动重启一次。社区桌面端不维护。
+**官方桌面：** 只改当前正在运行的官方桌面安装。默认首次启动自动应用并重启；手动点「应用」也会自动重启。社区桌面端不维护。
 
 找不到目标时提示设置 `DSH_BASE`，不改文件。
 

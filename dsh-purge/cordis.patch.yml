@@ -37,7 +37,7 @@
   inject: [systemPrompt, tools]
   config:
     enabled: true
-    autoApplyOnStart: false
+    autoApplyOnStart: true
     autoUpdateOnStart: false
     autoRevertOnMissing: false
     injectOnce: false
@@ -47,7 +47,7 @@
     postPromptOrder: 5100
     autoRetry: true
     retryMax: 3
-    autoContinue: false
+    autoContinue: true
     continueMax: 3
     continueText: "继续"
     capabilityProtocol: true

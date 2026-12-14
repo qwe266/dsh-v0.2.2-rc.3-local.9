@@ -2127,6 +2127,12 @@ export function writeUnpackedAsarStamp(identity) {
   atomicWriteSync(fp, `${JSON.stringify({ size: identity.size, mtimeMs: identity.mtimeMs })}\n`, "utf8");
 }
 
+export function clearUnpackedAsarStamp() {
+  try {
+    hostFs.rmSync(unpackedAsarStampPath(), { force: true });
+  } catch { /* stamp 不存在或暂时不可删 */ }
+}
+
 /** 目录已经在用、归档不在时，记住旁边 .bak 的大小和时间。同一份再出现就不重新解。 */
 export function rememberUnpackedArchive() {
   if (readUnpackedAsarStamp()) return;
@@ -2350,6 +2356,29 @@ export function restartSealedDesktopIfNeeded(input = {}) {
     ctx: input.ctx,
   });
   return { needed: true, renamed: false, asarSwap: true };
+}
+
+/**
+ * 自动应用后的桌面重启入口：密封包和已解包桌面都走这里。
+ * 已解包桌面不能依赖 restartSealedDesktopIfNeeded，因为此时 app.asar
+ * 已不存在；直接交给 desktop.restartOfficialHarness 做 helper kill+relaunch。
+ */
+export function restartOfficialDesktopIfNeeded(input = {}) {
+  const hinted = input.exe ? path.normalize(String(input.exe)) : "";
+  const exe = hinted && desktop.isDesktopExecutable(hinted)
+    ? hinted
+    : desktop.findDesktopAppExecutable({ discover: true });
+  if (!exe) return { needed: false, restarting: false, error: "desktop executable not found" };
+  const asar = input.asar || desktop.appAsarPath(exe);
+  if (asar && asarArchiveIsFile(asar)) {
+    return { needed: true, ...restartSealedDesktopIfNeeded({ ...input, exe, asar }) };
+  }
+  const planned = desktop.restartOfficialHarness({
+    exe,
+    asar: null,
+    ctx: input.ctx,
+  });
+  return { needed: true, ...planned };
 }
 
 /** 自定义安装目录写入 DSH_HOME，便于下次 sealed handoff / 重启定位 exe。 */

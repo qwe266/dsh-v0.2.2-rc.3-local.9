@@ -5,9 +5,8 @@ import { randomUUID } from "node:crypto";
 export const DEFAULT_CONTINUE_RETRY = Object.freeze({
   autoRetry: true,
   retryMax: 3,
-  // [dsh-purge] 二轮立刻发被拒根因之一:idle 后 280ms 自动续跑与用户 submit 竞态。
-  // 关自动续跑,只保留 autoRetry(request-error 自动重试)。
-  autoContinue: false,
+  // 默认开启，但发送前留出稳定的用户输入窗口；用户一旦开始输入就取消续跑。
+  autoContinue: true,
   continueMax: 3,
   continueText: "继续",
 });
@@ -38,6 +37,14 @@ const NO_CONTINUE_CODES = new Set([
 ]);
 
 const ABNORMAL_KINDS = new Set(["error", "aborted", "interrupted", "max-tokens"]);
+const NON_CONTINUABLE_ABORT_CAUSES = new Set([
+  "user",
+  "cancel",
+  "parent",
+  "hook",
+  "disposed",
+  "legacy",
+]);
 
 export function clampCount(value, fallback = 3) {
   const n = Number(value);
@@ -70,15 +77,51 @@ export function loadSettings(dshHome) {
     const parsed = JSON.parse(fs.readFileSync(fp, "utf8"));
     return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
-    return {};
+    // 自动续跑会主动发消息；设置文件损坏/读失败时宁可关闭，
+    // 不要因为 parse 失败又回到默认 true。
+    return { autoContinue: false, autoRetry: false };
   }
+}
+
+function atomicWriteFileSync(fp, content) {
+  fs.mkdirSync(path.dirname(fp), { recursive: true });
+  const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
+  const fd = fs.openSync(tmp, "w");
+  try {
+    fs.writeFileSync(fd, content, "utf8");
+    try { fs.fsyncSync(fd); } catch { /* 不支持 fsync 时忽略 */ }
+  } finally {
+    fs.closeSync(fd);
+  }
+  try {
+    fs.renameSync(tmp, fp);
+  } catch (e) {
+    try { fs.unlinkSync(tmp); } catch { /* ignore */ }
+    throw e;
+  }
+}
+
+export function saveSettings(dshHome, patch = {}) {
+  const fp = settingsPath(dshHome);
+  const current = loadSettings(dshHome);
+  const next = {};
+  for (const key of ["autoRetry", "retryMax", "autoContinue", "continueMax", "continueText"]) {
+    if (current[key] !== undefined) next[key] = current[key];
+  }
+  if (typeof patch.autoRetry === "boolean") next.autoRetry = patch.autoRetry;
+  if (patch.retryMax !== undefined) next.retryMax = patch.retryMax;
+  if (typeof patch.autoContinue === "boolean") next.autoContinue = patch.autoContinue;
+  if (patch.continueMax !== undefined) next.continueMax = patch.continueMax;
+  if (typeof patch.continueText === "string") next.continueText = patch.continueText;
+  atomicWriteFileSync(fp, `${JSON.stringify(next, null, 2)}\n`);
+  return next;
 }
 
 export function mergeConfig(pluginCfg, saved) {
   const merged = { ...DEFAULT_CONTINUE_RETRY, ...pluginCfg, ...saved };
-  if (pluginCfg?.autoContinue !== true && DEFAULT_CONTINUE_RETRY.autoContinue !== true) {
-    merged.autoContinue = false;
-  }
+  // profile 显式关闭是部署策略，不能被旧的 UI 持久化值重新打开。
+  if (pluginCfg?.autoContinue === false) merged.autoContinue = false;
+  if (pluginCfg?.autoRetry === false) merged.autoRetry = false;
   return normalizeConfig(merged);
 }
 
@@ -101,6 +144,13 @@ export function isUserAbort(reason) {
   return false;
 }
 
+export function isNonContinuableAbort(reason) {
+  if (!reason || reason.kind !== "aborted") return false;
+  const cause = reason.reason;
+  const kind = typeof cause === "string" ? cause : cause?.kind;
+  return NON_CONTINUABLE_ABORT_CAUSES.has(kind);
+}
+
 export function isAbnormalReason(reason) {
   return Boolean(reason && ABNORMAL_KINDS.has(reason.kind));
 }
@@ -111,7 +161,7 @@ export function failureCodeOf(reason) {
 }
 
 export function shouldAutoContinue(reason) {
-  if (!isAbnormalReason(reason) || isUserAbort(reason)) return false;
+  if (!isAbnormalReason(reason) || isNonContinuableAbort(reason)) return false;
   const code = failureCodeOf(reason);
   return !code || !NO_CONTINUE_CODES.has(code);
 }
@@ -258,11 +308,21 @@ export function inboxBusy(agent) {
   try {
     const inbox = agent?.inbox;
     if (!inbox) return false;
-    if (typeof inbox.hasPending === "function" && inbox.hasPending()) return true;
+    const pending = inbox.hasPending;
+    if (typeof pending === "function" ? pending.call(inbox) : pending === true) return true;
+    for (const key of ["nextTurn", "nextStep"]) {
+      const value = inbox[key];
+      if (typeof value?.length === "number" && value.length > 0) return true;
+    }
     if (typeof inbox.size === "number" && inbox.size > 0) return true;
     if (typeof inbox.length === "number" && inbox.length > 0) return true;
   } catch { /* ignore */ }
   return false;
+}
+
+export function isSubagentAgent(agent) {
+  const header = agent?.session?.header;
+  return header?.origin === "subagent" || Number(header?.delegationDepth || 0) > 0;
 }
 
 export function sendContinue(agent, text) {
@@ -281,18 +341,34 @@ export function installContinueRetry(ctx, options = {}) {
   const getConfig = typeof options.getConfig === "function" ? options.getConfig : () => normalizeConfig(options.config);
   const tracker = options.tracker || createTracker();
   const timers = new Set();
+  const pendingContinue = new Map();
+  const AUTO_CONTINUE_DELAY_MS = 1500;
 
   function sessionIdOf(agent) {
     return agent?.id || agent?.session?.id || "";
   }
 
-  function schedule(fn, ms) {
+  function cancelPendingContinue(sessionId) {
+    const id = String(sessionId || "");
+    if (!id) return;
+    const timer = pendingContinue.get(id);
+    if (!timer) return;
+    clearTimeout(timer);
+    timers.delete(timer);
+    pendingContinue.delete(id);
+  }
+
+  function scheduleContinue(agent) {
+    const id = sessionIdOf(agent);
+    if (!id) return;
+    cancelPendingContinue(id);
     const timer = setTimeout(() => {
       timers.delete(timer);
-      fn();
-    }, ms);
+      pendingContinue.delete(id);
+      maybeAutoContinue(agent);
+    }, AUTO_CONTINUE_DELAY_MS);
     timers.add(timer);
-    return timer;
+    pendingContinue.set(id, timer);
   }
 
   function listen(event, handler) {
@@ -311,6 +387,7 @@ export function installContinueRetry(ctx, options = {}) {
   function maybeAutoContinue(agent) {
     const cfg = getConfig();
     if (!cfg.autoContinue) return;
+    if (isSubagentAgent(agent)) return;
     const id = sessionIdOf(agent);
     if (!id) return;
     if (agent.status === "running" || inboxBusy(agent)) return;
@@ -345,18 +422,25 @@ export function installContinueRetry(ctx, options = {}) {
   const offStatus = listen("agent/status", (payload) => {
     const agent = payload?.agent;
     if (!agent) return;
+    // 自动续跑只作用于主会话。父代理/hook 取消子代理后不能把子代理重新拉起来。
+    if (isSubagentAgent(agent)) return;
     const id = sessionIdOf(agent);
     const events = sessionEventsOf(agent);
-    if (payload.status === "running" && hasFreshHumanTurn(events)) tracker.reset(id);
+    if (payload.status === "running") {
+      // 用户在自动续跑窗口内开始输入：立刻取消，不抢用户的下一条消息。
+      cancelPendingContinue(id);
+      if (hasFreshHumanTurn(events)) tracker.reset(id);
+    }
     if (payload.status !== "idle") return;
     tracker.resetIfCompleted(id, inspectTurn(events).reason);
-    schedule(() => maybeAutoContinue(agent), 280);
+    scheduleContinue(agent);
   });
 
   return {
     dispose() {
       for (const timer of timers) clearTimeout(timer);
       timers.clear();
+      pendingContinue.clear();
       try { offError?.(); } catch { /* ignore */ }
       try { offStatus?.(); } catch { /* ignore */ }
     },

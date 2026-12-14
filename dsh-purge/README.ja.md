@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness サイバーセキュリティ レッドチームツール (dsh-purge)</h1>
 
-<p align="center"><strong>バージョン 1.1.81</strong></p>
+<p align="center"><strong>バージョン 1.1.83-local.10</strong></p>
 
 <p align="center">
   <em>DeepSeek Harness のジェイルブレイク: すべてのモデルに対応し、モデルごとにプロンプトを切り替え。デフォルトプロンプトは 小码酱 用。ぜひ Star ⭐ を。これをベースに開発する場合は「要帰属表示」をご覧ください。</em>
@@ -131,12 +131,12 @@ Harness は単にプロンプトを転送するだけではありません。プ
 
 ## 対応ホスト
 
-**1.1.81 は DSH 0.2.1-rc.2 を対象とします。** 0.2.0 も動作します。0.1.x には適用しないでください。
+**1.1.83-local.10 は DSH 0.2.2-rc.3 を対象とします。** 0.2.1 以前の互換パッケージとして扱わないでください。
 
-- **dsh 0.2.1-rc.2**（公式デスクトップ / 公式 `dsh web`）: **1.1.81** を使用。`{{cwd}}` / `[cwd]` クラッシュ、patch #40 のマッチ、削除された `toolFilter`、ホスト `dsh-tools` の解決、hostFs の fd、デスクトップヘルパーの自己終了、`file:` アーカイブ更新、Ctrl+Enter ステアを修正。
-- **dsh 0.2.0-rc.2**: **1.1.40** 以降を使用。このラインもインストールできます。
-- **dsh 0.1.7**（rc.1 / rc.2 を含む）: **1.1.39** 以前を使用 — [Releases](https://github.com/YuJunZhiXue/dsh-purge/releases) で該当タグを選択。
-- **dsh 0.2.1-rc.3 / rc.4 以降は非対応です。** マッチしないパッチは pending または skipped のままで、盲目的な書き換えはしません。**0.2.1-rc.2** に留まってください。
+- **dsh 0.2.2-rc.3**（公式デスクトップ / 公式 `dsh web`）: **1.1.83-local.10** を使用。初回起動時の `app.asar` 自動解包、全パッチの自動適用、`listDescendants` 子エージェント互換、continue-settings ルート、自動継続の競合保護を含みます。
+- **dsh 0.2.1 — 0.2.1-rc.4**: このビルドの対象外です。対応する旧バージョンを使用してください。
+- **dsh 0.3.x 以降**: 互換性は保証されません。ホスト API の変更に合わせて適応してください。
+- **dsh 0.1.x**: このビルドを使用しないでください。
 
 マッチしないパッチは pending または skipped のままで、盲目的な書き換えはしません。
 
@@ -369,6 +369,8 @@ dsh-purge --uninstall
         verbose: false
         postPromptOrder: 5100
         postPrompt: ""
+        autoRetry: true
+        autoContinue: true
 ```
 
 </details>

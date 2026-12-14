@@ -52,13 +52,12 @@ pnpm add --allow-build=dsh-purge (Join-Path $repo 'dsh-purge')
 
 然后完全退出 DSH，包括托盘进程，再重新启动。
 
-## 4. 首次应用
+## 4. 首次启动
 
-1. 打开会话。
-2. 点击会话标题旁的 **dsh-purge**。
-3. 在「清洗」页点击「应用」。
-4. 等待 DSH 自动重启。
-5. 在聊天中执行 `/purge status`。
+1. 安装后完全退出 DSH（包括托盘进程），再重新打开。
+2. 首次启动会自动解包、应用补丁并重启一次；不需要手动点「应用」。
+3. 重启后点击会话标题旁的 **dsh-purge** →「清洗」核对状态。
+4. 在聊天中执行 `/purge status`。
 
 预期能看到补丁状态、提示词状态和版本信息。
 
@@ -68,7 +67,7 @@ pnpm add --allow-build=dsh-purge (Join-Path $repo 'dsh-purge')
 pwsh -NoProfile -File .\scripts\package-release.ps1
 ```
 
-结果位于 `dist\dsh-v0.2.2-rc.3-local.9-full.zip`，可直接分享。
+结果位于 `dist\dsh-v0.2.2-rc.3-local.10-full.zip`，可直接分享。
 
 ## 6. 卸载
 

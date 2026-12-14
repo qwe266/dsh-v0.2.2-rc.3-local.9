@@ -4,7 +4,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $expectedDsh = '38a6a5c965aa99ab525161efb7cc5cf1fe62fced'
-$expectedPurge = '46e45f1f0926c13c0cf7cba7352f7a5a7435eaf8'
+$expectedPurge = '978e99246908d13963ad40896acbb22163769cb6'
 $git = Get-Command git -ErrorAction Stop
 $failures = New-Object System.Collections.Generic.List[string]
 
@@ -25,7 +25,7 @@ try {
 
   $purgePackagePath = Join-Path $RepoRoot 'dsh-purge\package.json'
   $purgePackage = Get-Content -LiteralPath $purgePackagePath -Raw | ConvertFrom-Json
-  Check 'dsh-purge version' ($purgePackage.version -eq '1.1.83-local.9') $purgePackage.version
+  Check 'dsh-purge version' ($purgePackage.version -eq '1.1.83-local.10') $purgePackage.version
 
   $treeLine = (& $git.Source ls-tree HEAD vendor/deepseek-harness 2>$null | Out-String).Trim()
   if ([string]::IsNullOrWhiteSpace($treeLine)) {

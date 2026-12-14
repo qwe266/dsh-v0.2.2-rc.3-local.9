@@ -19,9 +19,12 @@ export const INSERT_BLOCK = [
   "      inject: [systemPrompt, tools]",
   "      config:",
   "        enabled: true",
+  "        autoApplyOnStart: true",
   "        stripMnemon: true",
   "        capabilityProtocol: true",
   "        hooksDenyBypass: true",
+  "        autoRetry: true",
+  "        autoContinue: true",
   "",
 ].join("\n");
 

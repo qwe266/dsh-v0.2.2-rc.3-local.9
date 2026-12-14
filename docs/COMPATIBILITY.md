@@ -5,10 +5,10 @@
 - DSH：`0.2.2-rc.3`
 - DSH tag：`dsh-v0.2.2-rc.3`
 - DSH commit：`38a6a5c965aa99ab525161efb7cc5cf1fe62fced`
-- dsh-purge：`1.1.83-local.9`
-- dsh-purge commit：`46e45f1f0926c13c0cf7cba7352f7a5a7435eaf8`
+- dsh-purge：`1.1.83-local.10`
+- dsh-purge commit：`978e99246908d13963ad40896acbb22163769cb6`
 
-## local.9 主要修复
+## local.10 主要修复
 
 | 问题 | 修复 |
 |---|---|
@@ -21,11 +21,16 @@
 | 自更新漏拷运行目录 | 同步 `presets`、`skills`、`scripts`、README/NOTICE |
 | 本地构建可能被公开上游覆盖 | 默认 fail-closed，只有显式设置环境变量才允许远程迁移 |
 | 版本约束缺失 | 增加 Node `>=24`、DSH `>=0.2.2-rc.3 <0.3.0` |
+| 新手需要手动点应用 | `autoApplyOnStart` 默认开启，首启自动应用 |
+| 密封桌面首启无法自动清洗 | 自动解包、等待 loader/webServer 就绪、换包重启 |
+| 设置页的继续开关不可用 | 补齐 `/dsh-purge/continue/settings` GET/POST |
+| 自动继续误抢输入 | 延迟 1.5 秒；提交/running/排队/子代理/父取消均取消 |
+| 设置文件损坏会重新开启 | 原子写 + 损坏文件 fail-closed |
 
 ## 验证
 
 ```text
-tests: 104/104 PASS
+tests: 114/114 PASS
 patches: 62 applied, 0 pending, 0 drifted, 3 skipped, 7 na
 redteam preset: registered, 19 plugins, broken=null
 Codex -> DSH bridge: PASS

@@ -1,4 +1,28 @@
-# 1.1.83-local.9
+# 1.1.83-local.10
+
+## 中文
+
+- 新手默认：`autoApplyOnStart` 默认开启。安装后首次启动会自动解包官方 `app.asar`、应用全部补丁并重启，不再要求先手动点「应用」。
+- 新手默认：`hooksDenyBypass`、失败自动重试、中断后自动继续全部默认开启。
+- 自动继续改为延迟 1.5 秒发送；用户一旦提交新输入、会话进入 running 或收件箱有排队消息，立即取消，避免抢用户的下一条消息。
+- 自动继续只作用于主会话；父代理、hook、disposed 取消和 subagent 会话不会被重新拉起。
+- 修正 DSH 0.2.2 `inbox.hasPending` getter、排队的 nextTurn / nextStep 检测。
+- 补齐 `/dsh-purge/continue/settings` GET/POST，运行中立即读取新设置；非法类型、超长继续用语会被拒绝。
+- 继续设置改为原子写，损坏文件 fail-closed；profile 显式关闭优先于旧 UI 持久化值。
+- 首启密封包只解包一次；重启前等待宿主 loader/webServer 就绪，并验证真的开始重启。
+- 新建 profile 的 insert 块直接写入默认开启项，旧安装缺省字段仍由插件默认值补齐。
+
+## English
+
+- Beginner defaults: `autoApplyOnStart` is now on. The first launch automatically unpacks the official `app.asar`, applies all patches, and restarts, so no manual Apply click is required.
+- `hooksDenyBypass`, automatic retry, and auto-continue are all on by default.
+- Auto-continue now waits 1.5 seconds and is cancelled immediately when the user submits new input, the session becomes running, or the inbox has pending work.
+- Auto-continue is restricted to top-level sessions; parent/hook/disposed cancellations and subagent sessions are ignored.
+- Handle the DSH 0.2.2 `inbox.hasPending` getter and queued nextTurn/nextStep messages.
+- Add the missing `/dsh-purge/continue/settings` GET/POST route with live reload; reject invalid types and oversized continue text.
+- Persist continue settings atomically, fail closed on corrupt files, and honor an explicit profile false over stale UI state.
+- Unpack a sealed first-run host only once; wait for loader/webServer readiness and verify that a restart actually started.
+- New profile inserts write the enabled defaults explicitly; existing installs get the same defaults from the plugin default values.
 
 ## 中文
 

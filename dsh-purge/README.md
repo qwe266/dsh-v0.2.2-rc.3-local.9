@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge)</h1>
 
-<p align="center"><strong>Version 1.1.81</strong></p>
+<p align="center"><strong>Version 1.1.83-local.10</strong></p>
 
 <p align="center">
   <em>DeepSeek Harness jailbreak: every model, swap prompts per model. Default prompt for 小码酱. Please star ⭐ If you build on this, see Attribution required.</em>
@@ -69,7 +69,7 @@ Harness does more than forward a prompt. It rewrites prompts, approval gates, sa
 | **Host policy** | Default copy, permission policy, and tool limits. Official capabilities stay. No second invented identity |
 | **On start** | Checks and reapplies. After npm overwrites `node_modules`, you do not hand-edit files |
 
-No hardcoded drive letters. It looks at `$DSH_HOME`, `.dsh` next to the dsh launcher, then `~/.dsh`. It does not patch the Harness source tree. **Apply** on the **Clean** page of **dsh-purge** is what writes the changes. Identity comes from the encrypted prompt shipped in the plugin, the text the prompt box shows by default. The host prompt file is not read.
+No hardcoded drive letters. It looks at `$DSH_HOME`, `.dsh` next to the dsh launcher, then `~/.dsh`. `autoApplyOnStart` is on by default: the first launch unpacks the official `app.asar`, writes the patches, and restarts automatically. You can still click **Apply** on the **Clean** page to re-check. Identity comes from the encrypted prompt shipped in the plugin, the text the prompt box shows by default. The host prompt file is not read.
 
 It only touches the official `@deepseek-ai` packages and local config on the user's machine. It is not a public scanner and not an attack kit for third-party sites. The repo does not ship malware, unauthorized-exploit scripts, or payloads aimed at the public internet.
 
@@ -131,12 +131,12 @@ This repo is [Apache License 2.0](./LICENSE). Forks and redistributions must kee
 
 ## Supported hosts
 
-**1.1.81 targets DSH 0.2.1-rc.2.** 0.2.0 still works. Do not apply it to 0.1.x.
+**1.1.83-local.10 targets DSH 0.2.2-rc.3.** Do not treat it as a 0.2.1 or older compatibility package.
 
-- **dsh 0.2.1-rc.2** (official desktop / official `dsh web`): use **1.1.81**. Fixes `{{cwd}}` / `[cwd]` crash, patch #40 match, dropped `toolFilter`, host `dsh-tools` resolve, hostFs fd, desktop helper self-kill, `file:` archive update, Ctrl+Enter steer.
-- **dsh 0.2.0-rc.2**: use **1.1.40** or newer; this line also installs.
-- **dsh 0.1.7** (incl. rc.1 / rc.2): use **1.1.39** or older — pick the tag on [Releases](https://github.com/YuJunZhiXue/dsh-purge/releases).
-- **dsh 0.2.1-rc.3 / rc.4 and newer are not supported.** Unmatched patches stay pending or skipped; nothing is rewritten blindly. Stay on **0.2.1-rc.2**.
+- **dsh 0.2.2-rc.3** (official desktop / official `dsh web`): use **1.1.83-local.10**. Includes first-start `app.asar` auto-unpack, automatic full patch application, `listDescendants` subagent compatibility, the continue-settings route, and the auto-continue race guard.
+- **dsh 0.2.1 through 0.2.1-rc.4**: not the target of this build; use the matching older dsh-purge version.
+- **dsh 0.3.x and newer**: not guaranteed; adapt host API changes first and never silently overwrite.
+- **dsh 0.1.x**: do not use this build.
 
 Unmatched patches stay pending or skipped; nothing is rewritten blindly.
 
@@ -148,7 +148,7 @@ Unmatched patches stay pending or skipped; nothing is rewritten blindly.
 
 ### Quick start
 
-Have `dsh` on PATH? One command, one restart, one click. Run the line for the host you open (the desktop EXE is the same with `desktop` instead of `web`):
+Have `dsh` on PATH? One command and one automatic restart. Run the line for the host you open (the desktop EXE is the same with `desktop` instead of `web`):
 
 ```sh
 # Official `dsh web`
@@ -159,9 +159,9 @@ dsh plugin --profile desktop add https://codeload.github.com/YuJunZhiXue/dsh-pur
 ```
 
 1. **Fully quit and reopen** the host you installed into. Web: stop `dsh web` and start it again. Desktop: quit the tray icon too, then open the exe.
-2. On that host, click **dsh-purge** beside the session title → **Clean** → **Apply**. A successful Apply restarts the host once.
+2. The first launch applies the patches automatically and restarts once. Open **dsh-purge** → **Clean** only if you want to verify or re-apply manually.
 
-Done — verify with `/purge status` in chat. If pnpm asks about build scripts, or anything below does not appear, follow the step by step.
+Done — verify with `/purge status` after the automatic restart. If pnpm asks about build scripts, or anything below does not appear, follow the step by step.
 
 ### Step by step
 
@@ -215,7 +215,7 @@ node node_modules/dsh-purge/scripts/ensure-profile-bundle.mjs
 
 **Expected result:** **dsh-purge** stands beside the session title. Missing? Jump to Step 5.
 
-**Step 4 — Apply and verify.** On **that host**, click **dsh-purge** beside the session title, open **Clean**, and click **Apply**. It is not on the host Settings page. A successful **Apply** restarts once; it does not restart if it did not finish. Web controls affect Web only; desktop controls affect the desktop app only. Do not Apply one host from the other.
+**Step 4 — Wait for automatic apply and verify.** The first launch applies and restarts once automatically; you do not need to click **Apply** first. After the restart, open **dsh-purge** → **Clean** to inspect the status. Web automation affects Web only; desktop automation affects the desktop app only.
 
 **Expected result:** `/purge status` in chat prints `DSH_HOME` and the patch list — the path should be the home you actually run. Optional packages that are not installed (liangshen) show as skipped and do not block Apply.
 
@@ -266,7 +266,7 @@ pnpm add https://codeload.github.com/YuJunZhiXue/dsh-purge/tar.gz/refs/heads/mas
 
 If this directory is already a clone and `dsh` exists, use `dsh plugin --profile web add .`. If neither `dsh` nor pnpm is available, tell the user and stop.
 
-After the command finishes, tell the user to fully quit and restart `dsh web`, then open **dsh-purge** beside the session title and **Apply** on **Clean**. Then stop.
+After the command finishes, tell the user to fully quit and restart `dsh web`; the first launch applies automatically. After the restart, open **dsh-purge** → **Clean** to verify. Then stop.
 
 <!-- AI-AGENT-END -->
 
@@ -340,7 +340,7 @@ pnpm install
 
 Success: `profiles/<web|desktop>/node_modules/dsh-purge/package.json` exists. If `pnpm` is missing, use the Node / pnpm shipped with official `dsh`; on `Could not resolve`, re-check the `file:` path; on a JSON error, fix commas or restore the backup.
 
-**5. Fully quit that host, reopen it, then Apply** — Step 3 and Step 4 above. The card appears beside the session title; click **Apply** (or `/purge apply`) on that host only. If the card is missing, you likely edited the other `.dsh` — go back to step 1.
+**5. Fully quit that host and reopen it** — the first launch applies automatically. The card appears beside the session title; use **Apply** (or `/purge apply`) only if you want to re-check or automatic apply failed. If the card is missing, you likely edited the other `.dsh` — go back to step 1.
 
 </details>
 
@@ -369,6 +369,8 @@ Plugin config lives in `cordis.patch.yml` (`postPrompt` is empty by default):
         verbose: false
         postPromptOrder: 5100
         postPrompt: ""
+        autoRetry: true
+        autoContinue: true
 ```
 
 </details>

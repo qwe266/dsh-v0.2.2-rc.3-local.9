@@ -1435,6 +1435,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 
 			const save = (patch) => {
 				if (!cfg || busy) return;
+				const previous = cfg;
 				const next = { ...cfg, ...patch };
 				if (next.autoRetry && !(Number(next.retryMax) > 0)) next.retryMax = 3;
 				if (next.autoContinue && !(Number(next.continueMax) > 0)) next.continueMax = 3;
@@ -1450,10 +1451,14 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							setCfg(d);
 							setNotice({ kind: "ok", text: t("saved.continue") });
 						} else {
+							setCfg(previous);
 							setNotice({ kind: "error", text: t("err.save", { error: (d && d.error) || "" }) });
 						}
 					})
-					.catch((e) => setNotice({ kind: "error", text: t("err.save", { error: e.message }) }))
+					.catch((e) => {
+						setCfg(previous);
+						setNotice({ kind: "error", text: t("err.save", { error: e.message }) });
+					})
 					.finally(() => setBusy(false));
 			};
 
@@ -2175,6 +2180,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				h("div", { className: "dshp-bar", "aria-hidden": "true" }, h("i", { style: { transform: "scaleX(" + (pct / 100) + ")" } })),
 				h(PatchGroups, { state: s }),
 				h(HooksDenySection, { onSaved: loadAll }),
+				h(ContinueRetrySection, null),
 				h("div", { className: "dshp-row", style: { marginTop: 12 } },
 					h(Btn, { kind: "primary", disabled: patchBusy || uninstallBusy || !overrideLoaded, onClick: () => doAction("apply", "action.apply") }, patchBusy ? t("btn.apply.busy") : t("btn.apply")),
 					h(Btn, { kind: "danger", disabled: patchBusy || uninstallBusy, onClick: () => doAction("revert", "action.revert") }, t("btn.revert")),
@@ -2214,7 +2220,6 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						restartDsh(setNotice, function () {}, t, hostSurface);
 					},
 				}) : null,
-				// h(ContinueRetrySection, null),
 				h("div", { className: "dshp-sub" },
 					h("h4", null, t("override.title")),
 					h("div", { className: "dshp-row", style: { margin: 0 } },

@@ -1,11 +1,11 @@
-# DeepSeek Harness 0.2.2-rc.3 + dsh-purge local.9
+# DeepSeek Harness 0.2.2-rc.3 + dsh-purge local.10
 
 这是一个可直接分享的兼容性组合仓库，固定以下两个版本：
 
 | 组件 | 版本 | 固定点 |
 |---|---|---|
 | DeepSeek Harness | `0.2.2-rc.3` | 官方 tag `dsh-v0.2.2-rc.3` / commit `38a6a5c965aa99ab525161efb7cc5cf1fe62fced` |
-| dsh-purge | `1.1.83-local.9` | 本仓库 `dsh-purge/` / commit `46e45f1f0926c13c0cf7cba7352f7a5a7435eaf8` |
+| dsh-purge | `1.1.83-local.10` | 本仓库 `dsh-purge/` / commit `978e99246908d13963ad40896acbb22163769cb6` |
 
 `dsh-purge` 的完整源码、预设、红队技能、脚本、测试和许可证都直接放在 `dsh-purge/` 目录中。
 DeepSeek Harness 官方源码通过 Git 子模块固定到上面的 tag，避免重复复制 190MB 上游仓库。
@@ -33,7 +33,7 @@ pwsh -NoProfile -File .\scripts\verify.ps1
 
 ```text
 dsh-v0.2.2-rc.3-local.9/
-├─ dsh-purge/                 # 完整 local.9 源码
+├─ dsh-purge/                 # 完整 local.10 源码
 ├─ vendor/deepseek-harness/   # 官方源码子模块，固定到 dsh-v0.2.2-rc.3
 ├─ docs/
 ├─ scripts/
@@ -65,7 +65,7 @@ dsh plugin --profile desktop add .\dsh-purge
 /purge status
 ```
 
-首次使用时打开会话旁的 **dsh-purge**，在「清洗」里点「应用」。
+首次启动会自动解包、应用补丁并重启一次，不需要手动点「应用」。重启后可在会话旁的 **dsh-purge** →「清洗」核对状态。
 
 详细的 Windows 步骤见 [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md)。
 
@@ -81,7 +81,7 @@ pwsh -NoProfile -File .\scripts\package-release.ps1
 
 ## 兼容性状态
 
-`local.9` 已针对 DSH `0.2.2-rc.3` 完成以下适配：
+`local.10` 已针对 DSH `0.2.2-rc.3` 完成以下适配：
 
 - 子智能体运行时改用 `listDescendants`，保留旧版 `listChildren` 回退。
 - 红队预设的 `list_agents` 挂载迁移到新版 `tool-subagent-control`。
@@ -90,10 +90,14 @@ pwsh -NoProfile -File .\scripts\package-release.ps1
 - 自更新会同步 `presets`、`skills`、`scripts` 和文档。
 - 本地 `-local.*` 构建默认禁止被公开上游覆盖。
 - 增加 Node `>=24`、DSH `>=0.2.2-rc.3 <0.3.0` 的版本约束。
+- 新手默认：`autoApplyOnStart`、`hooksDenyBypass`、`autoRetry`、`autoContinue` 全部开启。
+- 首启密封桌面自动解包；只解包一次，重启前等待宿主 loader/webServer 就绪。
+- 补齐 `/dsh-purge/continue/settings` GET/POST，设置原子写、损坏文件 fail-closed。
+- 自动继续只作用于主会话，父代理/hook 取消、子代理和排队消息不会误续跑。
 
 验证记录：
 
-- `dsh-purge` 测试：`104/104 PASS`
+- `dsh-purge` 测试：`114/114 PASS`
 - 安装后补丁状态：`62 applied / 0 pending / 0 drifted / 3 skipped / 7 na`
 - 红队预设：`registered`，19 个插件，`broken=null`
 - Codex → DSH 实际桥接任务：通过
