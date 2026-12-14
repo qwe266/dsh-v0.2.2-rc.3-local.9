@@ -1,0 +1,10 @@
+node_modules/
+.local-backups/
+dist/
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.log
+_临时草稿/
+_调试归档/

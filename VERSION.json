@@ -1,0 +1,30 @@
+{
+  "bundle": "dsh-v0.2.2-rc.3-local.9",
+  "generated_at": "2026-12-14",
+  "dsh": {
+    "name": "DeepSeek Harness",
+    "version": "0.2.2-rc.3",
+    "tag": "dsh-v0.2.2-rc.3",
+    "commit": "38a6a5c965aa99ab525161efb7cc5cf1fe62fced",
+    "repository": "https://github.com/deepseek-ai/deepseek-harness",
+    "license": "MIT",
+    "layout": "git-submodule",
+    "path": "vendor/deepseek-harness"
+  },
+  "dsh_purge": {
+    "name": "dsh-purge",
+    "version": "1.1.83-local.9",
+    "tag": "v1.1.83-local.9",
+    "commit": "46e45f1f0926c13c0cf7cba7352f7a5a7435eaf8",
+    "repository": "https://github.com/qwe266/dsh-purge-private",
+    "license": "Apache-2.0 with additional commercial terms",
+    "layout": "vendored-source",
+    "path": "dsh-purge"
+  },
+  "verified": {
+    "dsh_purge_tests": "104/104 PASS",
+    "dsh_purge_patches": "62 applied, 0 pending, 0 drifted, 3 skipped, 7 na",
+    "redteam_preset": "registered, 19 plugins, broken=null",
+    "codex_to_dsh_bridge": "PASS"
+  }
+}
