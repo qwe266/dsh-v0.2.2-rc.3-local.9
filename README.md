@@ -105,7 +105,7 @@ pwsh -NoProfile -File .\scripts\package-release.ps1
 - DeepSeek Harness：MIT，来源 `https://github.com/deepseek-ai/deepseek-harness`
 - dsh-purge：Apache-2.0，并包含其独立的商业使用条款、NOTICE 和第三方声明
 
-完整许可证保存在 `LICENSES/`，`dsh-purge/` 目录内也保留原始许可证文件。
+根目录 `LICENSE` 是组件索引；完整许可证保存在 `LICENSES/`，`dsh-purge/` 目录内也保留原始许可证文件。
 
 本项目是独立兼容性组合，不是 DeepSeek 官方项目，也不代表 DeepSeek 官方背书。
 

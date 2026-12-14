@@ -1,0 +1,25 @@
+This repository is a compatibility bundle. No single license applies to every
+file in the repository.
+
+Component licenses:
+
+- DeepSeek Harness source:
+  MIT License
+  See LICENSES/DSH-LICENSE
+  Upstream: https://github.com/deepseek-ai/deepseek-harness
+
+- dsh-purge source:
+  Apache License 2.0, plus the additional commercial terms and notices shipped
+  by the dsh-purge project.
+  See LICENSES/dsh-purge-LICENSE
+  See LICENSES/dsh-purge-LICENSE-COMMERCIAL.md
+  See LICENSES/dsh-purge-NOTICE
+  See LICENSES/dsh-purge-THIRD-PARTY-NOTICES.md
+
+- Red-team skill documents:
+  See LICENSES/dsh-purge-redteam-skills-LICENSE.MIT and the upstream disclosure
+  files in LICENSES/.
+
+The original license and notice files are also retained inside dsh-purge/.
+Review the applicable component license before copying, modifying, or
+redistributing any part of this repository.
