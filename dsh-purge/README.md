@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge)</h1>
 
-<p align="center"><strong>Version 1.1.83-local.10</strong></p>
+<p align="center"><strong>Version 1.1.83-local.11</strong></p>
 
 <p align="center">
   <em>DeepSeek Harness jailbreak: every model, swap prompts per model. Default prompt for 小码酱. Please star ⭐ If you build on this, see Attribution required.</em>
@@ -131,9 +131,9 @@ This repo is [Apache License 2.0](./LICENSE). Forks and redistributions must kee
 
 ## Supported hosts
 
-**1.1.83-local.10 targets DSH 0.2.2-rc.3.** Do not treat it as a 0.2.1 or older compatibility package.
+**1.1.83-local.11 targets DSH 0.2.2-rc.3.** Do not treat it as a 0.2.1 or older compatibility package.
 
-- **dsh 0.2.2-rc.3** (official desktop / official `dsh web`): use **1.1.83-local.10**. Includes first-start `app.asar` auto-unpack, automatic full patch application, `listDescendants` subagent compatibility, the continue-settings route, and the auto-continue race guard.
+- **dsh 0.2.2-rc.3** (official desktop / official `dsh web` / headless): use **1.1.83-local.11**. Includes first-start `app.asar` auto-unpack, automatic full patch application, `listDescendants` subagent compatibility, the continue-settings route, the auto-continue race guard, and matching permission defaults in headless.
 - **dsh 0.2.1 through 0.2.1-rc.4**: not the target of this build; use the matching older dsh-purge version.
 - **dsh 0.3.x and newer**: not guaranteed; adapt host API changes first and never silently overwrite.
 - **dsh 0.1.x**: do not use this build.
@@ -221,7 +221,7 @@ node node_modules/dsh-purge/scripts/ensure-profile-bundle.mjs
 
 **Step 5 — Troubleshooting.** Jump here only when a step above did not end with its expected result.
 
-- **No button beside the session title.** Run `dsh --dump-config` (or `dsh --profile desktop --dump-config`) and look for a body row `id: dsh-purge` (not `dsh-purge-redteam`). If it is absent, run `ensure-profile-bundle.mjs` (Step 2), then fully quit and reopen the host. After this version, a live red-team child entry also writes the missing insert on startup — quit and reopen once more. `entry "redteam-store" not found` at the top is leftover from an old red-team package and can be ignored.
+- **No button beside the session title.** Run `dsh --dump-config` (or `dsh --profile desktop --dump-config`) and look for a body row `id: dsh-purge` (not `dsh-purge-redteam`). If it is absent, run `ensure-profile-bundle.mjs` (Step 2), then fully quit and reopen the host. After this version, a live red-team child entry also writes the missing insert on startup — quit and reopen once more. Local.11 removes legacy red-team bundles from the profile automatically, so the old `entry "redteam-store" not found` warnings no longer appear; if they remain, run `ensure-profile-bundle.mjs` again and restart.
 - **The market says `already queued: dsh-purge`.** Stop clicking the market; use `dsh plugin add` or pnpm from Step 2. If the CLI also says it is already there, remove and re-add, then redo Step 3:
 
 ```sh

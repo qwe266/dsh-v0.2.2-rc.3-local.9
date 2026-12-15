@@ -10,9 +10,11 @@ import {
   purgePnpmBuildSpecs,
   rewritePnpmAllowBuilds,
   ensurePnpmAllowBuild,
+  ensureProfileBundles,
   ensureProfileBodyInsert,
   classifyPatchBody,
   INSERT_BLOCK,
+  LEGACY_REDTEAM_BUNDLES,
 } from "../lib/profile-insert.js";
 
 const MASTER_URL = "https://codeload.github.com/YuJunZhiXue/dsh-purge/tar.gz/refs/heads/master";
@@ -33,6 +35,88 @@ function withTempPatch(content) {
   }
   return dir;
 }
+
+test("profile bundle healing removes legacy red-team bundles and adds dsh-purge", () => {
+  const dir = withTempProfile();
+  try {
+    const fp = path.join(dir, "package.json");
+    fs.writeFileSync(fp, JSON.stringify({
+      name: "dsh-profile-desktop",
+      private: true,
+      dependencies: {
+        "dsh-redteam-mode": "0.15.1",
+        "keep-bundle": "1.0.0",
+      },
+      dsh: {
+        profile: {
+          bundles: [
+            "@deepseek-ai/dsh-base",
+            "dsh-redteam-mode",
+            "dsh-redteam-store",
+            "dsh-redteam-ui",
+            "keep-bundle",
+          ],
+        },
+      },
+    }, null, 2));
+
+    const first = ensureProfileBundles(dir);
+    assert.equal(first.ok, true);
+    assert.equal(first.wrote, true);
+    assert.deepEqual(first.removed, [...LEGACY_REDTEAM_BUNDLES]);
+    assert.deepEqual(first.added, ["dsh-purge"]);
+
+    const pkg = JSON.parse(fs.readFileSync(fp, "utf8"));
+    assert.deepEqual(pkg.dsh.profile.bundles, [
+      "@deepseek-ai/dsh-base",
+      "keep-bundle",
+      "dsh-purge",
+    ]);
+    assert.equal(pkg.dependencies["dsh-redteam-mode"], "0.15.1");
+    assert.equal(pkg.dependencies["keep-bundle"], "1.0.0");
+
+    const second = ensureProfileBundles(dir);
+    assert.equal(second.wrote, false);
+    assert.deepEqual(second.removed, []);
+    assert.deepEqual(second.added, []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("profile bundle healing still removes legacy bundles when dsh-purge is already listed", () => {
+  const dir = withTempProfile();
+  try {
+    const fp = path.join(dir, "package.json");
+    fs.writeFileSync(fp, JSON.stringify({
+      name: "dsh-profile-desktop",
+      private: true,
+      dsh: {
+        profile: {
+          bundles: [
+            "@deepseek-ai/dsh-base",
+            "dsh-redteam-mode",
+            "dsh-purge",
+            "keep-bundle",
+          ],
+        },
+      },
+    }, null, 2));
+
+    const result = ensureProfileBundles(dir);
+    assert.equal(result.wrote, true);
+    assert.deepEqual(result.removed, ["dsh-redteam-mode"]);
+    assert.deepEqual(result.added, []);
+    const pkg = JSON.parse(fs.readFileSync(fp, "utf8"));
+    assert.deepEqual(pkg.dsh.profile.bundles, [
+      "@deepseek-ai/dsh-base",
+      "dsh-purge",
+      "keep-bundle",
+    ]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 /** 去掉注释和空行后，统计顶层 `- insert:` 组数（判定是不是第二个文档）。 */
 function topLevelInsertGroups(text) {

@@ -1,11 +1,11 @@
-# DeepSeek Harness 0.2.2-rc.3 + dsh-purge local.10
+# DeepSeek Harness 0.2.2-rc.3 + dsh-purge local.11
 
 这是一个可直接分享的兼容性组合仓库，固定以下两个版本：
 
 | 组件 | 版本 | 固定点 |
 |---|---|---|
 | DeepSeek Harness | `0.2.2-rc.3` | 官方 tag `dsh-v0.2.2-rc.3` / commit `38a6a5c965aa99ab525161efb7cc5cf1fe62fced` |
-| dsh-purge | `1.1.83-local.10` | 本仓库 `dsh-purge/` / commit `978e99246908d13963ad40896acbb22163769cb6` |
+| dsh-purge | `1.1.83-local.11` | 本仓库 `dsh-purge/` / commit `0dc1a38820d8c0c969681eb40d05b71a1ab3314b` |
 
 `dsh-purge` 的完整源码、预设、红队技能、脚本、测试和许可证都直接放在 `dsh-purge/` 目录中。
 DeepSeek Harness 官方源码通过 Git 子模块固定到上面的 tag，避免重复复制 190MB 上游仓库。
@@ -33,7 +33,7 @@ pwsh -NoProfile -File .\scripts\verify.ps1
 
 ```text
 dsh-v0.2.2-rc.3-local.9/
-├─ dsh-purge/                 # 完整 local.10 源码
+├─ dsh-purge/                 # 完整 local.11 源码
 ├─ vendor/deepseek-harness/   # 官方源码子模块，固定到 dsh-v0.2.2-rc.3
 ├─ docs/
 ├─ scripts/
@@ -81,8 +81,10 @@ pwsh -NoProfile -File .\scripts\package-release.ps1
 
 ## 兼容性状态
 
-`local.10` 已针对 DSH `0.2.2-rc.3` 完成以下适配：
+`local.11` 已针对 DSH `0.2.2-rc.3` 完成以下适配：
 
+- 清除 6 条 bundle patch `entry ... not found` 告警；旧红队 bundle 改在 profile 自愈层迁移，不卸载包、不删数据。
+- 修复 headless 默认 `workspace-write + never` 无法匹配权限预设的问题；`base` 与 `headless` 默认组合现为合法预设。
 - 子智能体运行时改用 `listDescendants`，保留旧版 `listChildren` 回退。
 - 红队预设的 `list_agents` 挂载迁移到新版 `tool-subagent-control`。
 - 子智能体模型选择字段迁移为 `modelSelection` / `modelDiscovery`。
@@ -97,7 +99,9 @@ pwsh -NoProfile -File .\scripts\package-release.ps1
 
 验证记录：
 
-- `dsh-purge` 测试：`114/114 PASS`
+- `dsh-purge` 测试：`118/118 PASS`
+- bundle patch 实机合成告警：`0`
+- 隔离 headless 完整启动（`--help`）：`PASS`
 - 安装后补丁状态：`62 applied / 0 pending / 0 drifted / 3 skipped / 7 na`
 - 红队预设：`registered`，19 个插件，`broken=null`
 - Codex → DSH 实际桥接任务：通过

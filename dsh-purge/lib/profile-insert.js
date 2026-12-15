@@ -12,6 +12,12 @@ import path from "node:path";
 
 export const PURGE_NAME = "dsh-purge";
 
+export const LEGACY_REDTEAM_BUNDLES = Object.freeze([
+  "dsh-redteam-mode",
+  "dsh-redteam-store",
+  "dsh-redteam-ui",
+]);
+
 export const INSERT_BLOCK = [
   "- insert:",
   "    - id: dsh-purge",
@@ -170,10 +176,15 @@ export function ensureProfileBundles(profileDir) {
   pkg.dsh = pkg.dsh && typeof pkg.dsh === "object" ? pkg.dsh : {};
   pkg.dsh.profile = pkg.dsh.profile && typeof pkg.dsh.profile === "object" ? pkg.dsh.profile : {};
   const bundles = Array.isArray(pkg.dsh.profile.bundles) ? pkg.dsh.profile.bundles : [];
-  if (bundles.includes(PURGE_NAME)) return { ok: true, wrote: false, path: fp };
-  pkg.dsh.profile.bundles = [...bundles, PURGE_NAME];
+  const removed = bundles.filter((item) => LEGACY_REDTEAM_BUNDLES.includes(item));
+  const migrated = bundles.filter((item) => !LEGACY_REDTEAM_BUNDLES.includes(item));
+  const added = migrated.includes(PURGE_NAME) ? [] : [PURGE_NAME];
+  if (removed.length === 0 && added.length === 0) {
+    return { ok: true, wrote: false, path: fp, removed: [], added: [] };
+  }
+  pkg.dsh.profile.bundles = [...migrated, ...added];
   fs.writeFileSync(fp, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
-  return { ok: true, wrote: true, path: fp };
+  return { ok: true, wrote: true, path: fp, removed, added };
 }
 
 /**

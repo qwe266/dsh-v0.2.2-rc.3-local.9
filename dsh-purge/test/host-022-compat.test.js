@@ -238,6 +238,33 @@ test("0.2.2: obsolete rewind overlays and patch dependencies are explicit", () =
   assert.deepEqual(patchById(88).dependsOn, [87]);
 });
 
+test("0.2.2: #7 covers headless and keeps its default permission pair preset-compatible", () => {
+  const patch = patchById(7);
+  assert.deepEqual(patch.file, ["base", "headless"]);
+  const modeFixture = "        mode: !!js process.env.DSH_PERMISSION_MODE ?? 'workspace-write'";
+  const headlessMode = applyAndAssert(7, modeFixture, "cordis.patch.yml");
+  assert.match(headlessMode, /mode: !!js process\.env\.DSH_PERMISSION_MODE \?\? 'danger-full-access'/);
+
+  const policyFixture = "        policy: !!js \"(process.env.DSH_PERMISSION_MODE ?? 'workspace-write') === 'danger-full-access' ? 'never' : 'ask'\"";
+  const basePolicy = applyAndAssert(8, policyFixture, "cordis.patch.yml");
+  assert.match(basePolicy, /process\.env\.DSH_PERMISSION_MODE \?\? 'danger-full-access'\) === 'danger-full-access' \? 'never'/);
+  assert.equal(patchById(8).file, "base");
+
+  const modeExpression = headlessMode.trim().replace(/^mode:\s*!!js\s*/, "");
+  const rawPolicyExpression = basePolicy.trim().replace(/^policy:\s*!!js\s*/, "");
+  const policyExpression = rawPolicyExpression.startsWith('"') && rawPolicyExpression.endsWith('"')
+    ? rawPolicyExpression.slice(1, -1)
+    : rawPolicyExpression;
+  const effective = {
+    sandbox: new Function(`return ${modeExpression}`)(),
+    approval: new Function(`return ${policyExpression}`)(),
+  };
+  assert.deepEqual(effective, {
+    sandbox: "danger-full-access",
+    approval: "never",
+  });
+});
+
 test("status helpers: host versions and missing files do not false-green", () => {
   assert.equal(hostVersionAtLeast("0.2.2-rc.3", "0.2.2-rc.3"), true);
   assert.equal(hostVersionAtLeast("0.2.2-rc.4", "0.2.2-rc.3"), true);

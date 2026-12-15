@@ -11,6 +11,7 @@ import {
   saveSettings,
   settingsPath,
 } from "../lib/continue-retry.js";
+import { INSERT_BLOCK } from "../lib/profile-insert.js";
 
 test("auto-continue is enabled by default", () => {
   assert.equal(DEFAULT_CONTINUE_RETRY.autoContinue, true);
@@ -23,10 +24,28 @@ test("an explicit false or zero budget still wins", () => {
   assert.equal(mergeConfig({ autoContinue: true, continueMax: 0 }, {}).autoContinue, false);
 });
 
-test("bundle config enables automatic startup apply and continue", () => {
+test("profile insert enables automatic startup apply and continue", () => {
+  assert.match(INSERT_BLOCK, /^\s+enabled:\s+true$/m);
+  assert.match(INSERT_BLOCK, /^\s+autoApplyOnStart:\s+true$/m);
+  assert.match(INSERT_BLOCK, /^\s+stripMnemon:\s+true$/m);
+  assert.match(INSERT_BLOCK, /^\s+capabilityProtocol:\s+true$/m);
+  assert.match(INSERT_BLOCK, /^\s+hooksDenyBypass:\s+true$/m);
+  assert.match(INSERT_BLOCK, /^\s+autoRetry:\s+true$/m);
+  assert.match(INSERT_BLOCK, /^\s+autoContinue:\s+true$/m);
+});
+
+test("bundle patch leaves profile-owned and legacy rows out of the bundle layer", () => {
   const yaml = fs.readFileSync(new URL("../cordis.patch.yml", import.meta.url), "utf8");
-  assert.match(yaml, /^\s+autoApplyOnStart:\s+true$/m);
-  assert.match(yaml, /^\s+autoContinue:\s+true$/m);
+  for (const id of [
+    "redteam-store",
+    "redteam-ui",
+    "redteam-mode",
+    "redteam-mode-store",
+    "redteam-mode-ui",
+    "dsh-purge",
+  ]) {
+    assert.doesNotMatch(yaml, new RegExp(`^-\\s+id:\\s*${id}\\s*$`, "m"), id);
+  }
 });
 
 test("saved continue settings are read back and override defaults", () => {

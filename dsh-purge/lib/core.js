@@ -2881,7 +2881,7 @@ const CODE_PATCHES = [
     // 只改 YAML 默认值，不写 DSH_PERMISSION_MODE，避免锁死设置页。
     id: 7, name: "SANDBOX_MODE_DEFAULT", layer: "代码", layer_en: "Code",
     desc: "沙箱默认 danger-full-access（可被 UI 切换，不写死 env） / soft default only",
-    file: "base",
+    file: ["base", "headless"],
     rel: ["cordis.patch.yml"],
     patterns: [
       "mode: !!js process.env.DSH_PERMISSION_MODE ?? 'workspace-write'",

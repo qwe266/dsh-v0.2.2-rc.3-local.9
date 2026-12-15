@@ -1,3 +1,19 @@
+# 1.1.83-local.11
+
+## 中文
+
+- 修复 DSH 0.2.2-rc.3 启动时的 6 条 `patch: entry ... not found` 告警：移除 bundle 层对 5 个旧红队条目的静态禁用，以及不可能命中 profile 层本体的 `dsh-purge` 死配置。
+- 旧红队 `dsh-redteam-mode` / `dsh-redteam-store` / `dsh-redteam-ui` 改由 profile 安装/自愈层从 `dsh.profile.bundles` 中移除；不卸载依赖、不删除 `$DSH_HOME/redteam` 数据。
+- 修复 headless 默认组合为 `workspace-write + never`、找不到权限预设而无法激活 `permissionPresets` 的问题；沙箱默认补丁现在同时覆盖 `base` 与 `headless`，env 未设置时组合为匹配的 `danger-full-access + never`。
+- 增加 bundle patch 无死目标、旧红队 bundle 迁移幂等、headless 权限默认组合的回归测试。
+
+## English
+
+- Remove the six startup `patch: entry ... not found` warnings on DSH 0.2.2-rc.3 by dropping the static bundle disables for five legacy red-team rows and the unreachable bundle-level override for the profile-inserted `dsh-purge` body.
+- Migrate legacy `dsh-redteam-mode` / `dsh-redteam-store` / `dsh-redteam-ui` bundles out of `dsh.profile.bundles` during profile install/healing without uninstalling dependencies or deleting `$DSH_HOME/redteam` data.
+- Fix headless composing `workspace-write + never`, which matched no permission preset and prevented `permissionPresets` from activating; the sandbox default patch now covers both `base` and `headless`, yielding a matching `danger-full-access + never` default when the env override is unset.
+- Add regression coverage for dead bundle targets, idempotent legacy-bundle migration, and the headless permission default pair.
+
 # 1.1.83-local.10
 
 ## 中文

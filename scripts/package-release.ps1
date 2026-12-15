@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $git = Get-Command git -ErrorAction Stop
 $dist = Join-Path $RepoRoot 'dist'
 $stage = Join-Path $dist '_stage'
-$out = Join-Path $dist 'dsh-v0.2.2-rc.3-local.10-full.zip'
+$out = Join-Path $dist 'dsh-v0.2.2-rc.3-local.11-full.zip'
 
 if (-not (Test-Path (Join-Path $RepoRoot 'vendor\deepseek-harness\package.json'))) {
   throw 'DSH submodule is not initialized. Run scripts/fetch-dsh.ps1 first.'

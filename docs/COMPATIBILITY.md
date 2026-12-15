@@ -5,10 +5,19 @@
 - DSH：`0.2.2-rc.3`
 - DSH tag：`dsh-v0.2.2-rc.3`
 - DSH commit：`38a6a5c965aa99ab525161efb7cc5cf1fe62fced`
-- dsh-purge：`1.1.83-local.10`
-- dsh-purge commit：`978e99246908d13963ad40896acbb22163769cb6`
+- dsh-purge：`1.1.83-local.11`
+- dsh-purge commit：`0dc1a38820d8c0c969681eb40d05b71a1ab3314b`
 
-## local.10 主要修复
+## local.11 主要修复
+
+| 问题 | 修复 |
+|---|---|
+| 启动时 6 条 `patch: entry ... not found` | 删除 bundle 层的 5 条旧红队静态禁用和不可达的 `dsh-purge` 本体覆盖 |
+| 旧红队 bundle 升级兼容 | 安装/自愈时从 `dsh.profile.bundles` 移除旧 bundle，不卸载依赖、不删除数据 |
+| headless 默认权限组合无预设匹配 | #7 同时覆盖 `base` 与 `headless`，未设置 env 时组合为 `danger-full-access + never` |
+| headless 显式权限模式不可用 | 权限预设恢复激活，`workspace-write` / `read-only` / `danger-full-access` 均可匹配 |
+
+## 累积修复
 
 | 问题 | 修复 |
 |---|---|
@@ -30,13 +39,15 @@
 ## 验证
 
 ```text
-tests: 114/114 PASS
+tests: 118/118 PASS
+bundle patch warnings: 0
+headless --help full boot: PASS
 patches: 62 applied, 0 pending, 0 drifted, 3 skipped, 7 na
 redteam preset: registered, 19 plugins, broken=null
 Codex -> DSH bridge: PASS
 ```
 
-验证日期：2026-12-14。
+验证日期：2026-12-15。
 
 ## 升级原则
 

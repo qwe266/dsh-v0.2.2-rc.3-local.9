@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge）</h1>
 
-<p align="center"><strong>Version 1.1.83-local.10</strong></p>
+<p align="center"><strong>Version 1.1.83-local.11</strong></p>
 
 <p align="center">
   <em>DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。Jailbreak for every model — swap prompts per model. 求 Star 收藏 ⭐ 如要二开，请查看署名要求部分</em>
@@ -133,9 +133,9 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 ## 适配范围
 
-**1.1.83-local.10 已适配 DSH 0.2.2-rc.3**。不要把它当作 0.2.1 或更早版本的兼容包。
+**1.1.83-local.11 已适配 DSH 0.2.2-rc.3**。不要把它当作 0.2.1 或更早版本的兼容包。
 
-- **dsh 0.2.2-rc.3**（官方桌面 / 官方 `dsh web`）：用 **1.1.83-local.10**。已包含 `app.asar` 首次启动自动解包、全部补丁自动应用、`listDescendants` 子代理兼容、continue-settings 路由和自动继续竞态保护。
+- **dsh 0.2.2-rc.3**（官方桌面 / 官方 `dsh web` / headless）：用 **1.1.83-local.11**。已包含 `app.asar` 首次启动自动解包、全部补丁自动应用、`listDescendants` 子代理兼容、continue-settings 路由、自动继续竞态保护，以及 headless 权限默认值适配。
 - **dsh 0.2.1 — 0.2.1-rc.4**：不是本包目标版本；请使用对应的旧版 dsh-purge。
 - **dsh 0.3.x 及更新**：不保证兼容；宿主 API 变化时应先做兼容适配，不要静默覆盖。
 - **dsh 0.1.x**：不要使用本包。
@@ -223,7 +223,7 @@ node node_modules/dsh-purge/scripts/ensure-profile-bundle.mjs
 
 **第 5 步 —— 排障。** 只有上面没有跑到「完成标志」时才看这里。
 
-- **会话标题旁没有按钮。** 在对应 profile 跑 `dsh --dump-config`（或 `dsh --profile desktop --dump-config`），看有没有本体行 `id: dsh-purge`（不是 `dsh-purge-redteam`）。没有就再跑第 2 步的 `ensure-profile-bundle.mjs`，然后完全退出重开宿主。升到本版本后，若演练台子行已经在跑，它也会在启动时把缺的 insert 补上，再完全退出重开一次即可。开头那几条 `entry "redteam-store" not found` 只是旧红队包不在，可以忽略。
+- **会话标题旁没有按钮。** 在对应 profile 跑 `dsh --dump-config`（或 `dsh --profile desktop --dump-config`），看有没有本体行 `id: dsh-purge`（不是 `dsh-purge-redteam`）。没有就再跑第 2 步的 `ensure-profile-bundle.mjs`，然后完全退出重开宿主。升到本版本后，若演练台子行已经在跑，它也会在启动时把缺的 insert 补上，再完全退出重开一次即可。local.11 会自动从 profile 的 bundle 列表移出旧红队 bundle，所以不会再出现 `entry "redteam-store" not found`；如果仍看到，重跑一次 `ensure-profile-bundle.mjs` 并重启。
 - **市场报 `already queued: dsh-purge`。** 不要再点市场；回到第 2 步用 `dsh plugin add` 或 pnpm 装。命令也说已经有了，就先卸再装，然后重走第 3 步：
 
 ```sh

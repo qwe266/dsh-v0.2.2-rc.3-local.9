@@ -71,9 +71,14 @@ function main() {
     process.exit(1);
   }
   const bundles = ensureProfileBundles(profileDir);
-  process.stdout.write(bundles.wrote
-    ? `dsh-purge: appended to bundles (${profileDir})\n`
-    : `dsh-purge: already in bundles (${profileDir})\n`);
+  if (bundles.wrote) {
+    const changes = [];
+    if (bundles.added?.length) changes.push(`added ${bundles.added.join(", ")}`);
+    if (bundles.removed?.length) changes.push(`removed legacy ${bundles.removed.join(", ")}`);
+    process.stdout.write(`dsh-purge: updated bundles (${profileDir}): ${changes.join("; ")}\n`);
+  } else {
+    process.stdout.write(`dsh-purge: already in bundles (${profileDir})\n`);
+  }
 
   try {
     ensureProfileInsert(profileDir);

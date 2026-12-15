@@ -67,7 +67,7 @@ pnpm add --allow-build=dsh-purge (Join-Path $repo 'dsh-purge')
 pwsh -NoProfile -File .\scripts\package-release.ps1
 ```
 
-结果位于 `dist\dsh-v0.2.2-rc.3-local.10-full.zip`，可直接分享。
+结果位于 `dist\dsh-v0.2.2-rc.3-local.11-full.zip`，可直接分享。
 
 ## 6. 卸载
 
